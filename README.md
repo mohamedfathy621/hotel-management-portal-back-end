@@ -23,3 +23,13 @@ npm install
 cp .env.example .env
 npm run dev
 ```
+
+## Database (Prisma + SQLite)
+
+The schema lives in `prisma/schema.prisma` and the connection string in `DATABASE_URL` (`.env`).
+
+```bash
+npm run prisma:migrate    # create/apply migrations in development
+npm run prisma:generate   # regenerate the Prisma client
+npm run prisma:studio     # browse the data
+```
