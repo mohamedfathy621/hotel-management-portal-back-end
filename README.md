@@ -33,3 +33,20 @@ npm run prisma:migrate    # create/apply migrations in development
 npm run prisma:generate   # regenerate the Prisma client
 npm run prisma:studio     # browse the data
 ```
+
+## Authentication (JWT)
+
+- Access token (short lived) sent as `Authorization: Bearer <token>`.
+- Refresh token (long lived) stored hashed in the DB, rotated on every refresh, revoked on logout.
+- Roles: `ADMIN`, `MANAGER`, `STAFF`. Create the first admin with `npm run db:seed` (see `SEED_ADMIN_*` in `.env`).
+
+| Method | Path | Access | Description |
+| ------ | ---- | ------ | ----------- |
+| POST | `/api/auth/login` | public | `{ email, password }` → user + tokens |
+| POST | `/api/auth/refresh` | public | `{ refreshToken }` → new token pair |
+| POST | `/api/auth/logout` | public | `{ refreshToken }` → revokes the token |
+| GET | `/api/auth/me` | authenticated | current user |
+| POST | `/api/users/register` | public (role assignment: ADMIN) | `{ name, email, password, role? }` |
+| GET | `/api/users/:id` | ADMIN | get a user |
+| PATCH | `/api/users/:id/activate` | ADMIN | activate a user |
+| PATCH | `/api/users/:id/deactivate` | ADMIN | deactivate a user (revokes their sessions) |
