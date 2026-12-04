@@ -1,6 +1,10 @@
 const { Router } = require('express');
 const authRoutes = require('./auth.routes');
 const userRoutes = require('./user.routes');
+const branchRoutes = require('./branch.routes');
+const roomRoutes = require('./room.routes');
+const reservationRoutes = require('./reservation.routes');
+const clientRoutes = require('./client.routes');
 
 const router = Router();
 
@@ -10,5 +14,11 @@ router.get('/health', (req, res) => {
 
 router.use('/auth', authRoutes);
 router.use('/users', userRoutes);
+
+// Management portal
+router.use('/branches', branchRoutes);
+router.use('/rooms', roomRoutes);
+router.use('/reservations', reservationRoutes);
+router.use('/clients', clientRoutes);
 
 module.exports = router;
