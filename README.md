@@ -50,3 +50,12 @@ npm run prisma:studio     # browse the data
 | GET | `/api/users/:id` | ADMIN | get a user |
 | PATCH | `/api/users/:id/activate` | ADMIN | activate a user |
 | PATCH | `/api/users/:id/deactivate` | ADMIN | deactivate a user (revokes their sessions) |
+
+## Validation
+
+Requests are validated with [zod](https://zod.dev) through the `validate({ body, params, query })`
+middleware (`src/middlewares/validate.js`); schemas live in `src/validators/`. Invalid requests get:
+
+```json
+{ "success": false, "message": "Validation failed", "details": [{ "location": "body", "path": "email", "message": "..." }] }
+```
