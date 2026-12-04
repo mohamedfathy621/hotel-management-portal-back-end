@@ -46,3 +46,74 @@ model RefreshToken {
   @@index([userId])
   @@map("refresh_tokens")
 }
+
+// ─── Management portal ───────────────────────────────────────────────────────
+
+enum RoomType {
+  studio
+  double
+  king
+  penthouse
+}
+
+model Branch {
+  id        String   @id @default(uuid())
+  name      String
+  location  String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  reservations Reservation[]
+  rooms        Room[]
+
+  @@map("branches")
+}
+
+model Client {
+  id        String   @id @default(uuid())
+  name      String
+  phone     String   @unique // format: "+XX N..." (country code, space, number)
+  email     String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  reservations Reservation[]
+
+  @@map("clients")
+}
+
+model Room {
+  id            String   @id @default(uuid())
+  roomNumber    String   @unique
+  branchId      String
+  type          RoomType
+  price         Float
+  reservationId String?  @unique // one (optional) reservation per room
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  branch      Branch       @relation(fields: [branchId], references: [id], onDelete: Restrict)
+  reservation Reservation? @relation(fields: [reservationId], references: [id], onDelete: SetNull)
+
+  @@index([branchId])
+  @@map("rooms")
+}
+
+model Reservation {
+  id        String   @id @default(uuid())
+  dateFrom  DateTime
+  dateTo    DateTime
+  discount  Int? // percentage, 1 - 100
+  clientId  String
+  branchId  String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  client Client @relation(fields: [clientId], references: [id], onDelete: Restrict)
+  branch Branch @relation(fields: [branchId], references: [id], onDelete: Restrict)
+  room   Room? // nullable: a reservation may not be assigned to a room yet
+
+  @@index([clientId])
+  @@index([branchId])
+  @@map("reservations")
+}
