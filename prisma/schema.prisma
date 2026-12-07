@@ -117,3 +117,28 @@ model Reservation {
   @@index([branchId])
   @@map("reservations")
 }
+
+// ─── Background tasks (src/tasks, TASKS_BROKER=prisma) ───────────────────────
+
+enum TaskJobStatus {
+  PENDING // waiting for runAt
+  ACTIVE // claimed by a worker; reset to PENDING on startup if the server died mid-run
+  FAILED // out of retries (or PermanentError); kept for inspection
+}
+
+model TaskJob {
+  id         String        @id // job id (random UUID or the caller's jobId)
+  name       String // task name, e.g. "system.ping"
+  payload    String // JSON
+  status     TaskJobStatus @default(PENDING)
+  attempt    Int           @default(0) // attempts made so far
+  maxRetries Int
+  runAt      DateTime
+  enqueuedAt DateTime
+  lastError  String?
+  createdAt  DateTime      @default(now())
+  updatedAt  DateTime      @updatedAt
+
+  @@index([status, runAt])
+  @@map("task_jobs")
+}
