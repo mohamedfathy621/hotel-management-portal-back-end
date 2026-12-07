@@ -5,6 +5,7 @@ const events = {
   PING: 'system:ping',
   ROOM_SERVICE_REQUEST: 'room_service:request', // CLIENT: { message }
   ROOM_SERVICE_RESOLVE: 'room_service:resolve', // staff: { requestId, note? }
+  CHAT_SEND: 'chat:send', // staff or CLIENT: { conversationId, body }
 
   // server -> client
   READY: 'system:ready',
@@ -13,6 +14,8 @@ const events = {
   FORCE_DISCONNECT: 'system:force_disconnect',
   ROOM_SERVICE_REQUESTED: 'room_service:requested', // -> staff
   ROOM_SERVICE_RESOLVED: 'room_service:resolved', // -> the client and staff
+  CHAT_STARTED: 'chat:started', // -> the client a staff member started a conversation with
+  CHAT_MESSAGE: 'chat:message', // -> both participants
 };
 
 module.exports = events;

@@ -4,7 +4,7 @@ The base for real-time features: live notifications and chat. It is built on
 [Socket.IO](https://socket.io) v4.
 
 > **Status: in use.** `src/server.js` attaches it to the HTTP server. Features:
-> room service (`room_service:*`). See [Enabling it](#enabling-it).
+> room service (`room_service:*`), chat (`chat:*`). See [Enabling it](#enabling-it).
 >
 > **Keep this file up to date.** Every change to the WebSocket layer (new events,
 > handlers, rooms, wiring into services, config) must be recorded here, including
@@ -45,6 +45,7 @@ src/sockets/
     index.js            list of feature handler modules, registered per connection
     system.handler.js   system:ping health check
     roomService.handler.js  room_service:request / room_service:resolve
+    chat.handler.js     chat:send
   README.md             this file
 ```
 
@@ -127,6 +128,13 @@ Defined in [events.js](events.js). Names use the `<domain>:<action>` format.
 | `ROOM_SERVICE_REQUESTED` | `room_service:requested` | server → staff | room service notification (below) |
 | `ROOM_SERVICE_RESOLVE` | `room_service:resolve` | staff → server | `{ requestId, note? }`; ack: the resolved notification |
 | `ROOM_SERVICE_RESOLVED` | `room_service:resolved` | server → the guest + staff | room service notification |
+
+| `CHAT_SEND` | `chat:send` | staff or guest → server | `{ conversationId, body }`; only the conversation's participants; ack: the message |
+| `CHAT_STARTED` | `chat:started` | server → guest | the conversation a staff member just started with them |
+| `CHAT_MESSAGE` | `chat:message` | server → both participants | `{ id, conversationId, senderType, sender, body, createdAt }` |
+
+Conversations are started over REST (`POST /api/chats`); logic in
+`src/services/chat.service.js`.
 
 Room service notification: `{ id, status, message, client: { id, name }, room, branch, resolvedBy,
 resolutionNote, resolvedAt, createdAt }`. The logic lives in `src/services/roomService.service.js`,
@@ -310,6 +318,11 @@ const res = await socket.emitWithAck('system:ping'); // { success: true, data: {
 ## Changelog
 
 Add an entry for every change to the WebSocket layer (newest first).
+
+### 2026-12-08: Chat
+- Added `chat:send` (client → server), `chat:started` and `chat:message`
+  (server → client) with `handlers/chat.handler.js`; messages go to both
+  participants' `user:` rooms.
 
 ### 2026-12-08: Room service (wired into the app)
 - `src/server.js` now creates an explicit HTTP server shared by Express and

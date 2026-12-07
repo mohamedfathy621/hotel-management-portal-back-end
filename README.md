@@ -259,6 +259,26 @@ branch: { id, name } | null, resolvedBy, resolutionNote, resolvedAt, createdAt }
 Requests are kept in the database (`RoomServiceRequest`), so staff who connect later can load pending
 ones with `GET /api/room-service?status=PENDING`.
 
+### Chat (staff ↔ guests)
+
+- A staff member starts a chat with **some clients**: `POST /api/chats` `{ clientIds: [...], message? }`
+  creates one conversation per client (or reuses the existing one for that staff member + client) and,
+  with `message`, sends it as the opening message. Each client must have an active guest account
+  (400 otherwise). Each guest receives `chat:started` with the conversation.
+- Only staff can start conversations; both participants can then send messages, over the socket
+  (`chat:send` `{ conversationId, body }`, ack = the saved message) or REST. Both participants (all
+  their tabs) receive `chat:message` `{ id, conversationId, senderType: STAFF|CLIENT, sender, body, createdAt }`.
+- A conversation is visible only to its two participants (404 for anyone else, including other staff).
+- Messages are kept when a guest account expires (their `sender` becomes `null`); deleting the client
+  deletes their conversations.
+
+| Method | Path | Access | Notes |
+| ------ | ---- | ------ | ----- |
+| POST | `/api/chats` | staff | `{ clientIds, message? }` → conversations |
+| GET | `/api/chats` | staff, CLIENT | own conversations, most recent activity first, with the last message |
+| GET | `/api/chats/:id/messages` | participants | newest first, paginated |
+| POST | `/api/chats/:id/messages` | participants | `{ body }` |
+
 ## Configuration
 
 See `.env.example`. Besides the database and JWT settings:

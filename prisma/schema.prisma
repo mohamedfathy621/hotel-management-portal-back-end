@@ -35,6 +35,8 @@ model User {
   refreshTokens               RefreshToken[]
   clientInvites               ClientInvite[]
   resolvedRoomServiceRequests RoomServiceRequest[]
+  conversations               Conversation[] // started by this staff member
+  chatMessages                ChatMessage[]
 
   @@index([expiresAt])
   @@map("users")
@@ -108,6 +110,7 @@ model Client {
 
   activityReservations ActivityReservation[]
   roomServiceRequests  RoomServiceRequest[]
+  conversations        Conversation[]
 
   @@map("clients")
 }
@@ -311,4 +314,45 @@ model RoomServiceRequest {
   @@index([status, createdAt])
   @@index([clientId])
   @@map("room_service_requests")
+}
+
+// ─── Chat ────────────────────────────────────────────────────────────────────
+// A staff member starts a conversation with a client (guest account); both send
+// messages, delivered live over the socket.
+
+enum ChatSenderType {
+  STAFF
+  CLIENT
+}
+
+model Conversation {
+  id            String   @id @default(uuid())
+  clientId      String
+  staffId       String // the staff member who started it
+  lastMessageAt DateTime @default(now())
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  client   Client        @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  staff    User          @relation(fields: [staffId], references: [id], onDelete: Cascade)
+  messages ChatMessage[]
+
+  @@unique([clientId, staffId])
+  @@index([staffId, lastMessageAt])
+  @@map("conversations")
+}
+
+model ChatMessage {
+  id             String         @id @default(uuid())
+  conversationId String
+  senderId       String? // null once the sender's (temporary) account is deleted
+  senderType     ChatSenderType
+  body           String
+  createdAt      DateTime       @default(now())
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  sender       User?        @relation(fields: [senderId], references: [id], onDelete: SetNull)
+
+  @@index([conversationId, createdAt])
+  @@map("chat_messages")
 }
