@@ -4,7 +4,7 @@ The base for real-time features: live notifications and chat. It is built on
 [Socket.IO](https://socket.io) v4.
 
 > **Status: in use.** `src/server.js` attaches it to the HTTP server. Features:
-> room service (`room_service:*`), chat (`chat:*`). See [Enabling it](#enabling-it).
+> room service (`room_service:*`), chat (`chat:*`), buffet alerts (`buffet:*`). See [Enabling it](#enabling-it).
 >
 > **Keep this file up to date.** Every change to the WebSocket layer (new events,
 > handlers, rooms, wiring into services, config) must be recorded here, including
@@ -46,6 +46,7 @@ src/sockets/
     system.handler.js   system:ping health check
     roomService.handler.js  room_service:request / room_service:resolve
     chat.handler.js     chat:send
+    announcement.handler.js  buffet:announce
   README.md             this file
 ```
 
@@ -132,6 +133,9 @@ Defined in [events.js](events.js). Names use the `<domain>:<action>` format.
 | `CHAT_SEND` | `chat:send` | staff or guest → server | `{ conversationId, body }`; only the conversation's participants; ack: the message |
 | `CHAT_STARTED` | `chat:started` | server → guest | the conversation a staff member just started with them |
 | `CHAT_MESSAGE` | `chat:message` | server → both participants | `{ id, conversationId, senderType, sender, body, createdAt }` |
+
+| `BUFFET_ANNOUNCE` | `buffet:announce` | staff → server | `{ branchId?, message? }` (payload optional); ack: `{ ...notification, audience, recipients }` |
+| `BUFFET_OPEN` | `buffet:open` | server → guests | `{ message, branch, announcedBy, at }`; all guests (`role:CLIENT`) or, with `branchId`, the `user:` rooms of guests staying at that branch |
 
 Conversations are started over REST (`POST /api/chats`); logic in
 `src/services/chat.service.js`.
@@ -318,6 +322,11 @@ const res = await socket.emitWithAck('system:ping'); // { success: true, data: {
 ## Changelog
 
 Add an entry for every change to the WebSocket layer (newest first).
+
+### 2026-12-08: Buffet alerts
+- Added `buffet:announce` (staff → server) and `buffet:open` (server → guests)
+  with `handlers/announcement.handler.js`. Branch-scoped alerts target the
+  guests staying at the branch, looked up when the alert is sent.
 
 ### 2026-12-08: Chat
 - Added `chat:send` (client → server), `chat:started` and `chat:message`

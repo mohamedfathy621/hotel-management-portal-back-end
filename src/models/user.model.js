@@ -43,6 +43,18 @@ const UserModel = {
   deleteIfExpired: (id, now = new Date(), db = prisma) =>
     db.user.deleteMany({ where: { id, role: 'CLIENT', expiresAt: { lte: now } } }),
 
+  // Usable guest accounts whose client has a stay in progress at the branch.
+  findGuestIdsStayingAt: (branchId, now = new Date(), db = prisma) =>
+    db.user.findMany({
+      where: {
+        role: 'CLIENT',
+        isActive: true,
+        expiresAt: { gt: now },
+        client: { reservations: { some: { branchId, dateFrom: { lte: now }, dateTo: { gt: now } } } },
+      },
+      select: { id: true },
+    }),
+
   findExpiredClientIds: (now = new Date(), db = prisma) =>
     db.user.findMany({ where: { role: 'CLIENT', expiresAt: { lte: now } }, select: { id: true } }),
 };

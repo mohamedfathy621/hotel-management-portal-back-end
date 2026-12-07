@@ -4,6 +4,7 @@ const handlers = [
   require('./system.handler'),
   require('./roomService.handler'),
   require('./chat.handler'),
+  require('./announcement.handler'),
 ];
 
 const registerHandlers = (socket, io) => {

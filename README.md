@@ -279,6 +279,20 @@ ones with `GET /api/room-service?status=PENDING`.
 | GET | `/api/chats/:id/messages` | participants | newest first, paginated |
 | POST | `/api/chats/:id/messages` | participants | `{ body }` |
 
+### Buffet open alert
+
+A staff member announces that the buffet is open and guests get a live `buffet:open` notification
+`{ message, branch: { id, name } | null, announcedBy: { id, name }, at }`:
+
+- REST `POST /api/announcements/buffet-open` `{ branchId?, message? }` (staff), or socket
+  `buffet:announce` with the same optional payload (ack = the result).
+- Without `branchId` every connected guest receives it; with `branchId` only guests whose stay is in
+  progress at that branch (404 for an unknown branch). Default message: "The buffet is now open.
+  Enjoy your meal!".
+- Response: the notification plus `audience` (`all` / `branch`) and `recipients` (number of guest
+  accounts targeted for a branch, `null` for all).
+- Announcements are not stored: guests who are offline at that moment don't receive them.
+
 ## Configuration
 
 See `.env.example`. Besides the database and JWT settings:

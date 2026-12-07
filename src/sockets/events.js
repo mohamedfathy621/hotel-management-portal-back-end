@@ -6,6 +6,7 @@ const events = {
   ROOM_SERVICE_REQUEST: 'room_service:request', // CLIENT: { message }
   ROOM_SERVICE_RESOLVE: 'room_service:resolve', // staff: { requestId, note? }
   CHAT_SEND: 'chat:send', // staff or CLIENT: { conversationId, body }
+  BUFFET_ANNOUNCE: 'buffet:announce', // staff: { branchId?, message? }
 
   // server -> client
   READY: 'system:ready',
@@ -16,6 +17,7 @@ const events = {
   ROOM_SERVICE_RESOLVED: 'room_service:resolved', // -> the client and staff
   CHAT_STARTED: 'chat:started', // -> the client a staff member started a conversation with
   CHAT_MESSAGE: 'chat:message', // -> both participants
+  BUFFET_OPEN: 'buffet:open', // -> guests (all, or those staying at the branch)
 };
 
 module.exports = events;

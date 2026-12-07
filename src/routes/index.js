@@ -12,6 +12,7 @@ const formRoutes = require('./form.routes');
 const formSubmissionRoutes = require('./formSubmission.routes');
 const roomServiceRoutes = require('./roomService.routes');
 const chatRoutes = require('./chat.routes');
+const announcementRoutes = require('./announcement.routes');
 
 const router = Router();
 
@@ -36,5 +37,6 @@ router.use('/form-submissions', formSubmissionRoutes);
 // Guest services (CLIENT accounts) + staff handling
 router.use('/room-service', roomServiceRoutes);
 router.use('/chats', chatRoutes);
+router.use('/announcements', announcementRoutes);
 
 module.exports = router;
