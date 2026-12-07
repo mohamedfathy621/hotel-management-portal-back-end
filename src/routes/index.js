@@ -8,6 +8,8 @@ const clientRoutes = require('./client.routes');
 const clientAccessRoutes = require('./clientAccess.routes');
 const activityRoutes = require('./activity.routes');
 const activityReservationRoutes = require('./activityReservation.routes');
+const formRoutes = require('./form.routes');
+const formSubmissionRoutes = require('./formSubmission.routes');
 
 const router = Router();
 
@@ -26,5 +28,7 @@ router.use('/reservations', reservationRoutes);
 router.use('/clients', clientRoutes);
 router.use('/activities', activityRoutes);
 router.use('/activity-reservations', activityReservationRoutes);
+router.use('/forms', formRoutes);
+router.use('/form-submissions', formSubmissionRoutes);
 
 module.exports = router;

@@ -192,6 +192,46 @@ Rules:
 - When a client is deleted (their last room reservation was removed) their activity bookings are
   deleted with them.
 
+## Dynamic forms
+
+Forms are built from questions; each time a form is answered, a **folder** is created for a
+**target** (any id, e.g. a reservation id) and holds one **answer** per question. Loading the folders
+of a target (`?targetId=`) gives every form answered about it.
+
+| Entity | Fields |
+| ------ | ------ |
+| Form | `id`, `name`, has many questions and folders |
+| Question | `id`, `formId`, `label`, `type` (`text` / `number` / `select` / `multiple_choices`), `options` (string array or null), `position` |
+| Folder | `id`, `formId`, `targetId`, `createdAt`, has many answers |
+| Answer | `id`, `questionId`, `folderId`, `value` (JSON, nullable), `createdAt` |
+
+Additions to the original spec, needed by its relations: `Question.formId` (a form has many
+questions), `Question.label` (the question text), `Question.position` (order) and `Folder.formId`
+(which form the folder answers). Options and values are stored as JSON columns.
+
+| Method | Path | Access | Notes |
+| ------ | ---- | ------ | ----- |
+| GET | `/api/forms` | any staff role | `?search=` (name) |
+| GET | `/api/forms/:id` | any staff role | includes ordered questions |
+| POST | `/api/forms` | ADMIN, MANAGER | `{ name, questions: [{ label, type, options? }] }` |
+| PATCH | `/api/forms/:id` | ADMIN, MANAGER | `{ name?, questions? }`; `questions` replaces all of them |
+| DELETE | `/api/forms/:id` | ADMIN, MANAGER | 409 once the form has submissions |
+| POST | `/api/forms/:id/submissions` | any staff role | `{ targetId, answers: [{ questionId, value }] }` → the folder with its answers |
+| GET | `/api/form-submissions` | any staff role | `?targetId=&formId=` |
+| GET | `/api/form-submissions/:id` | any staff role | |
+| DELETE | `/api/form-submissions/:id` | ADMIN, MANAGER | deletes the folder and its answers |
+
+Rules:
+
+- `select` and `multiple_choices` questions need at least one option (unique strings); `text` and
+  `number` questions can't have options.
+- Answer values by question type: `text` → string, `number` → number, `select` → option index
+  (0-based), `multiple_choices` → non-empty array of unique option indexes. `null` (or leaving the
+  question out) means unanswered; every question still gets an answer row.
+- Unknown or repeated `questionId`s are rejected (400 with `details` per answer).
+- Once a form has submissions its questions can't be changed and it can't be deleted (409),
+  because answers refer to questions and option indexes. Renaming is always allowed.
+
 ## Configuration
 
 See `.env.example`. Besides the database and JWT settings:

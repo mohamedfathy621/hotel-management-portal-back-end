@@ -208,3 +208,70 @@ model ActivityReservation {
   @@index([date])
   @@map("activity_reservations")
 }
+
+// ─── Dynamic forms ───────────────────────────────────────────────────────────
+// A form has many questions; each time a form is answered a folder is created
+// for a target (e.g. a reservation id) and holds one answer per question.
+
+enum QuestionType {
+  text
+  number
+  select
+  multiple_choices
+}
+
+model Form {
+  id        String   @id @default(uuid())
+  name      String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  questions Question[]
+  folders   Folder[]
+
+  @@map("forms")
+}
+
+model Question {
+  id       String       @id @default(uuid())
+  formId   String // added: the form this question belongs to
+  label    String // added: the question text shown to the person filling the form
+  type     QuestionType
+  options  Json? // string[]; required (>= 1) for select / multiple_choices, null otherwise
+  position Int // added: order of the question in the form (0-based)
+
+  form    Form     @relation(fields: [formId], references: [id], onDelete: Cascade)
+  answers Answer[]
+
+  @@index([formId])
+  @@map("questions")
+}
+
+model Folder {
+  id        String   @id @default(uuid())
+  formId    String // added: the form that was answered
+  targetId  String // what the answers are about, e.g. a reservation id
+  createdAt DateTime @default(now())
+
+  form    Form     @relation(fields: [formId], references: [id], onDelete: Restrict)
+  answers Answer[]
+
+  @@index([targetId])
+  @@index([formId])
+  @@map("folders")
+}
+
+model Answer {
+  id         String   @id @default(uuid())
+  questionId String
+  folderId   String
+  value      Json? // text: string, number: number, select: option index, multiple_choices: option index[]; null = unanswered
+  createdAt  DateTime @default(now())
+
+  question Question @relation(fields: [questionId], references: [id], onDelete: Restrict)
+  folder   Folder   @relation(fields: [folderId], references: [id], onDelete: Cascade)
+
+  @@index([folderId])
+  @@index([questionId])
+  @@map("answers")
+}
