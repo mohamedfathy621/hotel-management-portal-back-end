@@ -12,6 +12,9 @@ const FolderModel = require('./folder.model');
 const RoomServiceRequestModel = require('./roomServiceRequest.model');
 const { ConversationModel, ChatMessageModel } = require('./conversation.model');
 const AttractionModel = require('./attraction.model');
+const RestaurantModel = require('./restaurant.model');
+const ItemModel = require('./item.model');
+const OrderModel = require('./order.model');
 
 module.exports = {
   UserModel,
@@ -29,4 +32,7 @@ module.exports = {
   ConversationModel,
   ChatMessageModel,
   AttractionModel,
+  RestaurantModel,
+  ItemModel,
+  OrderModel,
 };

@@ -26,13 +26,15 @@ const update = async (id, data) => {
   return BranchModel.update(id, data);
 };
 
-// A branch can only be removed once it has no rooms and no reservations.
+// A branch can only be removed once it has no rooms, reservations or restaurants.
 const remove = async (id) => {
   const branch = await getById(id);
-  if (branch._count.rooms > 0 || branch._count.reservations > 0) {
-    throw AppError.conflict('Cannot delete a branch that still has rooms or reservations', {
-      rooms: branch._count.rooms,
-      reservations: branch._count.reservations,
+  const { rooms, reservations, restaurants } = branch._count;
+  if (rooms > 0 || reservations > 0 || restaurants > 0) {
+    throw AppError.conflict('Cannot delete a branch that still has rooms, reservations or restaurants', {
+      rooms,
+      reservations,
+      restaurants,
     });
   }
   await BranchModel.delete(id);

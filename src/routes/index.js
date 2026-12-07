@@ -11,6 +11,9 @@ const activityReservationRoutes = require('./activityReservation.routes');
 const formRoutes = require('./form.routes');
 const formSubmissionRoutes = require('./formSubmission.routes');
 const attractionRoutes = require('./attraction.routes');
+const restaurantRoutes = require('./restaurant.routes');
+const itemRoutes = require('./item.routes');
+const orderRoutes = require('./order.routes');
 const roomServiceRoutes = require('./roomService.routes');
 const chatRoutes = require('./chat.routes');
 const announcementRoutes = require('./announcement.routes');
@@ -36,6 +39,9 @@ router.use('/activity-reservations', activityReservationRoutes);
 router.use('/forms', formRoutes);
 router.use('/form-submissions', formSubmissionRoutes);
 router.use('/attractions', attractionRoutes);
+router.use('/restaurants', restaurantRoutes);
+router.use('/menu-items', itemRoutes);
+router.use('/orders', orderRoutes);
 
 // Guest services (CLIENT accounts) + staff handling
 router.use('/room-service', roomServiceRoutes);

@@ -94,6 +94,7 @@ model Branch {
   reservations Reservation[]
   rooms        Room[]
   attractions  Attraction[]
+  restaurants  Restaurant[]
 
   @@map("branches")
 }
@@ -375,4 +376,51 @@ model Attraction {
 
   @@index([branchId])
   @@map("attractions")
+}
+
+// ─── Restaurants ─────────────────────────────────────────────────────────────
+
+model Restaurant {
+  id        String   @id @default(uuid())
+  name      String
+  branchId  String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  branch Branch  @relation(fields: [branchId], references: [id], onDelete: Restrict)
+  items  Item[] // the menu
+  orders Order[]
+
+  @@index([branchId])
+  @@map("restaurants")
+}
+
+model Item {
+  id           String   @id @default(uuid())
+  name         String
+  description  String
+  price        String // decimal string, e.g. "85.00"
+  restaurantId String // the menu (restaurant) this item is on
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  restaurant Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+
+  @@index([restaurantId])
+  @@map("items")
+}
+
+model Order {
+  id           String   @id @default(uuid())
+  totalPrice   Float
+  date         DateTime
+  items        Json // string[] of item ids; an id appears once per unit ordered
+  restaurantId String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  restaurant Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Restrict)
+
+  @@index([restaurantId, date])
+  @@map("orders")
 }

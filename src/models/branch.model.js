@@ -1,6 +1,6 @@
 const prisma = require('../config/prisma');
 
-const withCounts = { _count: { select: { rooms: true, reservations: true } } };
+const withCounts = { _count: { select: { rooms: true, reservations: true, restaurants: true } } };
 
 const BranchModel = {
   findMany: ({ where, skip, take }, db = prisma) =>
