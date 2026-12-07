@@ -1,4 +1,5 @@
-const { ClientModel } = require('../models');
+const prisma = require('../config/prisma');
+const { ClientModel, UserModel } = require('../models');
 const AppError = require('../utils/AppError');
 const { toPrismaPagination, buildMeta } = require('../utils/pagination');
 
@@ -41,7 +42,15 @@ const assertContactAvailable = async ({ email, phone }, excludeId, db) => {
 const update = async (id, data) => {
   if (!(await ClientModel.findById(id))) throw AppError.notFound('Client not found');
   await assertContactAvailable(data, id);
-  return ClientModel.update(id, data);
+  return prisma.$transaction(async (tx) => {
+    const client = await ClientModel.update(id, data, tx);
+    // Keep the guest's temporary login account (if any) in sync: they log in with their email.
+    if (data.name || data.email) {
+      const user = await UserModel.findByClientId(id, tx);
+      if (user) await UserModel.update(user.id, { name: client.name, email: client.email }, tx);
+    }
+    return client;
+  });
 };
 
 module.exports = { list, getById, update, assertContactAvailable };

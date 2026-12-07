@@ -16,20 +16,26 @@ enum Role {
   ADMIN
   MANAGER
   STAFF
+  CLIENT // temporary guest account, linked to a Client (see ClientInvite)
 }
 
 model User {
-  id        String   @id @default(uuid())
+  id        String    @id @default(uuid())
   name      String
-  email     String   @unique
+  email     String    @unique
   password  String
-  role      Role     @default(STAFF)
-  isActive  Boolean  @default(true)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  role      Role      @default(STAFF)
+  isActive  Boolean   @default(true)
+  clientId  String?   @unique // CLIENT accounts only: the guest this account belongs to
+  expiresAt DateTime? // temporary accounts can't log in after this and are then deleted
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
 
+  client        Client?        @relation(fields: [clientId], references: [id], onDelete: Cascade)
   refreshTokens RefreshToken[]
+  clientInvites ClientInvite[]
 
+  @@index([expiresAt])
   @@map("users")
 }
 
@@ -45,6 +51,25 @@ model RefreshToken {
 
   @@index([userId])
   @@map("refresh_tokens")
+}
+
+// One-time invitation for a guest to set up a temporary login account.
+// The OTP is emailed to the client; only its hash is stored.
+model ClientInvite {
+  id            String    @id @default(uuid())
+  reservationId String
+  otpHash       String
+  attempts      Int       @default(0) // failed OTP attempts; the invite is locked at the limit
+  expiresAt     DateTime
+  usedAt        DateTime?
+  createdById   String? // staff member who sent it
+  createdAt     DateTime  @default(now())
+
+  reservation Reservation @relation(fields: [reservationId], references: [id], onDelete: Cascade)
+  createdBy   User?       @relation(fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@index([reservationId])
+  @@map("client_invites")
 }
 
 // ─── Management portal ───────────────────────────────────────────────────────
@@ -78,6 +103,7 @@ model Client {
   updatedAt DateTime @updatedAt
 
   reservations Reservation[]
+  user         User? // temporary login account, if one was set up
 
   @@map("clients")
 }
@@ -112,6 +138,8 @@ model Reservation {
   client Client @relation(fields: [clientId], references: [id], onDelete: Restrict)
   branch Branch @relation(fields: [branchId], references: [id], onDelete: Restrict)
   room   Room? // nullable: a reservation may not be assigned to a room yet
+
+  invites ClientInvite[]
 
   @@index([clientId])
   @@index([branchId])

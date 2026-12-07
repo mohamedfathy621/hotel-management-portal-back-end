@@ -1,6 +1,7 @@
 const { UserModel } = require('../models');
 const AppError = require('../utils/AppError');
 const { verifyAccessToken } = require('../utils/jwt');
+const { assertAccountUsable } = require('../utils/account');
 
 const extractToken = (req) => {
   const header = req.headers.authorization || '';
@@ -18,7 +19,7 @@ const resolveUser = async (token) => {
   // Load the user on each request so deactivation / role changes apply immediately.
   const user = await UserModel.findPublicById(payload.sub);
   if (!user) throw AppError.unauthorized('User no longer exists');
-  if (!user.isActive) throw AppError.forbidden('Account is deactivated');
+  assertAccountUsable(user);
   return user;
 };
 

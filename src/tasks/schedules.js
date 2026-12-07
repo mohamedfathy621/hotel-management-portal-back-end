@@ -12,6 +12,14 @@
  *     runOnStart: false,                  // optional: also enqueue once when beat starts
  *   }
  *
- * Empty for now: no feature needs a periodic job yet.
  */
-module.exports = [];
+module.exports = [
+  {
+    // Temporary guest accounts are deleted at their expiry by clientAccount.expire;
+    // this catches any that were missed (e.g. memory broker + restart).
+    name: 'purge-expired-client-accounts',
+    task: 'clientAccount.purgeExpired',
+    cron: '*/15 * * * *',
+    runOnStart: true,
+  },
+];

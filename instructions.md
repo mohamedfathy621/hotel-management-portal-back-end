@@ -60,3 +60,118 @@ D- as for clients only update , read
     after you implement this you will commit a base implementation for this
 
     V 0.0
+
+V 1.0.0
+
+1- implement a temporary login mechanism for clients that follows this pattern
+
+    A- a staff member sends a request to the back end with the reservation id
+
+    B- an email is sent to the client with a link to the portal website containg an OTP
+
+    C- the client then enters a password and a user account is set up for him where he can login with his email and his new password
+
+    D- on the reservation end date the temporary account should be deleted and cannot log in again
+
+2-implement an activites model , implement CRUD for it and then implement an acitivites reservation table and implement CRUD for it
+
+activites model
+{
+id unique uuid
+name string
+descritpion string
+price string
+}
+
+activites reservation model{
+id unique uuid
+date date
+clientId : foreign id for client table
+totalPersons: number
+price : number
+discount : number from 1 to 100 (percent)
+}
+
+3- implement a dynamic form mechanich by using this models don't implement any thing more than this models for now and if you think they need any adjustments add them using this following realtion
+
+a form has multiple questions , a folder contains multiple answers , each form answered conatins a target id such as a reservation id used to load forms realting to this reservation
+
+form model
+{
+id: unique uuid
+name : string
+questions : many questions for one form
+}
+
+question model{
+id:unuique uuid
+type: text | number | select | multiple chocies
+options : nullable an array of options that must contain atleast one valid option when the question type is select or multiple choices
+}
+
+answers model{
+id : unique uuid
+questionId : foriegn key for question
+value : text | number | option index | nullable
+createdAt: date
+folderId: foregein key to folders model
+}
+
+folders model{
+id: unique uuid
+targetId: string
+createdAt:date
+}
+
+4- use the websocket service to send live notifications called room service requested by following this pattern
+
+    A- client sends a room service request to the server
+    B- a live notification is sent to the logged in staff
+    C- a staff resolves the request and a live notification is sent to the client
+
+5- a staff member can start a chat with some of the cleints
+
+6- a staff member sends an alert the cleint that the buffet is open request and a live notification is broadcasted to the clients
+
+7- implement an attractions models
+
+attraction model{
+id: UUID
+name: string
+description : string
+location : string
+distance:string
+branchID: foreign key to a branch
+}
+
+8-use the implemented form table to implement this following form with STUB questions for now
+
+    A- a PR form filled by the client
+    B- a staff review form filled by the client
+    C- a branch reivew form filled by the client
+
+9- implement a resturnat model and a items model and an orders model and implement crud for them
+
+resturant model
+{
+id :UUID
+name : string
+branchId: foreign key to branch
+}
+
+items {
+id : uuid
+name : string
+description : string
+price : string
+menu : foriegn key to resturant
+}
+
+orders model{
+id :uuid
+total price :number
+date : date
+createdAt: date
+items: array containg a list of ids of items
+resturant id : foreign key to resturant
+}

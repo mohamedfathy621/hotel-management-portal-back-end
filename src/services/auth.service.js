@@ -2,6 +2,7 @@ const prisma = require('../config/prisma');
 const { UserModel, RefreshTokenModel } = require('../models');
 const AppError = require('../utils/AppError');
 const { comparePassword } = require('../utils/password');
+const { assertAccountUsable } = require('../utils/account');
 const {
   signAccessToken,
   signRefreshToken,
@@ -29,7 +30,7 @@ const login = async ({ email, password }) => {
   const user = email ? await UserModel.findByEmail(String(email).toLowerCase()) : null;
   const valid = user && password ? await comparePassword(String(password), user.password) : false;
   if (!valid) throw AppError.unauthorized('Invalid email or password');
-  if (!user.isActive) throw AppError.forbidden('Account is deactivated');
+  assertAccountUsable(user);
 
   const tokens = await issueTokens(user);
   return { user: toPublicUser(user), ...tokens };
@@ -59,7 +60,7 @@ const refresh = async ({ refreshToken }) => {
 
   const user = await UserModel.findById(stored.userId);
   if (!user) throw AppError.unauthorized('User no longer exists');
-  if (!user.isActive) throw AppError.forbidden('Account is deactivated');
+  assertAccountUsable(user);
 
   return prisma.$transaction(async (tx) => {
     // Conditional revoke guards against two concurrent refreshes with the same token.
@@ -76,4 +77,4 @@ const logout = async ({ refreshToken }) => {
   if (stored && !stored.revokedAt) await RefreshTokenModel.revoke(stored.id);
 };
 
-module.exports = { login, refresh, logout };
+module.exports = { login, refresh, logout, issueTokens, toPublicUser };

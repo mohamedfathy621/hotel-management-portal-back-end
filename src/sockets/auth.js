@@ -2,6 +2,7 @@ const jwt = require('jsonwebtoken');
 const { UserModel } = require('../models');
 const { verifyAccessToken } = require('../utils/jwt');
 const AppError = require('../utils/AppError');
+const { assertAccountUsable } = require('../utils/account');
 const events = require('./events');
 
 // The access token can be sent as `io(url, { auth: { token } })` (preferred, works
@@ -14,7 +15,8 @@ const extractToken = (handshake) => {
   return scheme === 'Bearer' && token ? token : null;
 };
 
-// Same rules as the HTTP `authenticate` middleware: valid token, existing, active user.
+// Same rules as the HTTP `authenticate` middleware: valid token, existing, active
+// and (for temporary CLIENT accounts) not expired user.
 const resolveUser = async (token) => {
   let payload;
   try {
@@ -24,7 +26,7 @@ const resolveUser = async (token) => {
   }
   const user = await UserModel.findPublicById(payload.sub);
   if (!user) throw AppError.unauthorized('User no longer exists');
-  if (!user.isActive) throw AppError.forbidden('Account is deactivated');
+  assertAccountUsable(user);
   return { user, exp: payload.exp };
 };
 

@@ -14,6 +14,9 @@ src/
   validators/    zod schemas
   middlewares/   auth, validation, error handling
   utils/         helpers
+  mail/          email layer (nodemailer) – see src/mail/README.md
+  sockets/       WebSocket layer (Socket.IO) – see src/sockets/README.md
+  tasks/         background tasks + scheduler – see src/tasks/README.md
 ```
 
 ## Getting started
@@ -38,7 +41,10 @@ npm run prisma:studio     # browse the data
 
 - Access token (short lived) sent as `Authorization: Bearer <token>`.
 - Refresh token (long lived) stored hashed in the DB, rotated on every refresh, revoked on logout.
-- Roles: `ADMIN`, `MANAGER`, `STAFF`. Create the first admin with `npm run db:seed` (see `SEED_ADMIN_*` in `.env`).
+- Roles: `ADMIN`, `MANAGER`, `STAFF` (hotel staff) and `CLIENT` (temporary guest accounts, see
+  [Guest accounts](#guest-accounts-temporary-client-login)). Create the first admin with `npm run db:seed`
+  (see `SEED_ADMIN_*` in `.env`).
+- An account can't log in, refresh or use its token when it is deactivated or past its `expiresAt`.
 
 | Method | Path | Access | Description |
 | ------ | ---- | ------ | ----------- |
@@ -46,7 +52,7 @@ npm run prisma:studio     # browse the data
 | POST | `/api/auth/refresh` | public | `{ refreshToken }` → new token pair |
 | POST | `/api/auth/logout` | public | `{ refreshToken }` → revokes the token |
 | GET | `/api/auth/me` | authenticated | current user |
-| POST | `/api/users/register` | public (role assignment: ADMIN) | `{ name, email, password, role? }` |
+| POST | `/api/users/register` | public (role assignment: ADMIN) | `{ name, email, password, role? }`; `role` is a staff role (`CLIENT` accounts come from invitations) |
 | GET | `/api/users/:id` | ADMIN | get a user |
 | PATCH | `/api/users/:id/activate` | ADMIN | activate a user |
 | PATCH | `/api/users/:id/deactivate` | ADMIN | deactivate a user (revokes their sessions) |
@@ -60,9 +66,45 @@ middleware (`src/middlewares/validate.js`); schemas live in `src/validators/`. I
 { "success": false, "message": "Validation failed", "details": [{ "location": "body", "path": "email", "message": "..." }] }
 ```
 
+## Guest accounts (temporary client login)
+
+Guests (clients) can get a temporary login for the duration of a reservation:
+
+1. A staff member calls `POST /api/client-access/invitations` with `{ reservationId }`.
+2. The client receives an email (template `client-invite`) with a 6-digit one-time code and a link to
+   the guest portal: `CLIENT_ACTIVATION_URL?invite=<inviteId>&otp=<code>`.
+3. The portal page asks for a password and calls `POST /api/client-access/activate` with
+   `{ inviteId, otp, password }`. A `CLIENT` user is created (or its password reset) and the response
+   contains `{ user, accessToken, refreshToken }`. From then on the client logs in with
+   `POST /api/auth/login` using their email and this password.
+4. The account expires at the reservation's `dateTo`: from that moment it can't log in, refresh or use
+   its tokens, and it is deleted by the `clientAccount.expire` background task (scheduled at that time)
+   with an every-15-minutes `clientAccount.purgeExpired` sweep as a safety net. Open sockets are closed.
+
+| Method | Path | Access | Notes |
+| ------ | ---- | ------ | ----- |
+| POST | `/api/client-access/invitations` | staff | `{ reservationId }`; emails the code; 201 `{ inviteId, reservationId, clientId, email, expiresAt }` |
+| POST | `/api/client-access/activate` | public | `{ inviteId, otp, password }`; 201 `{ user, accessToken, refreshToken }` |
+
+Rules:
+
+- The code is stored only as a bcrypt hash, works once, and expires after `CLIENT_INVITE_TTL_HOURS`
+  (default 48) or at the end of the stay, whichever is first. Sending a new invitation for the same
+  reservation cancels the previous one.
+- After `CLIENT_INVITE_MAX_ATTEMPTS` (default 5) wrong codes the invitation is locked (403); a wrong
+  code returns 400 with `details.attemptsLeft`.
+- Invitations are refused for reservations that already ended (400) and when the client's email
+  belongs to a staff account (409).
+- Activating again (new invitation) resets the password, ends the account's other sessions and keeps
+  the later of the two expiry dates.
+- Updating a client's name/email also updates their account; deleting the client (last reservation
+  removed) deletes the account.
+- `CLIENT` accounts can't use the management portal endpoints (403).
+
 ## Management portal
 
-All portal endpoints require authentication. List endpoints accept `page` and `limit` (max 100)
+All portal endpoints require authentication with a **staff** role (`ADMIN`, `MANAGER`, `STAFF`);
+"any role" below means any staff role. List endpoints accept `page` and `limit` (max 100)
 and respond with `{ success, data, meta: { page, limit, total, totalPages } }`.
 
 ### Data model
@@ -117,3 +159,24 @@ and respond with `{ success, data, meta: { page, limit, total, totalPages } }`.
 - **Deleting a reservation** frees its room; if the client has no reservations left, the client is deleted too.
 - **Clients** are only read and updated directly — they are created/deleted through reservations.
 - **Rooms** can be updated to set `reservationId` (same branch, not held by another room) or to `null`.
+
+## Configuration
+
+See `.env.example`. Besides the database and JWT settings:
+
+| Variable | Default | Description |
+| -------- | ------- | ----------- |
+| `CLIENT_ACTIVATION_URL` | `http://localhost:5173/activate` | guest portal page linked from the invitation email |
+| `CLIENT_INVITE_TTL_HOURS` | `48` | how long an invitation code works (never past the stay) |
+| `CLIENT_INVITE_MAX_ATTEMPTS` | `5` | wrong codes before an invitation is locked |
+| `MAIL_*`, `SMTP_*` | | email settings, see [src/mail/README.md](src/mail/README.md) (emails are only logged outside production) |
+| `TASKS_*` | | background tasks, see [src/tasks/README.md](src/tasks/README.md); use `TASKS_BROKER=prisma` so scheduled jobs survive restarts |
+
+## Background tasks
+
+The server starts the background worker and scheduler on startup (`src/tasks`). Current tasks:
+
+| Task | When |
+| ---- | ---- |
+| `clientAccount.expire` | at a guest account's expiry (reservation end) |
+| `clientAccount.purgeExpired` | every 15 minutes and on startup |

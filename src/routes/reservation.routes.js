@@ -1,7 +1,8 @@
 const { Router } = require('express');
 const reservationController = require('../controllers/reservation.controller');
-const { authenticate } = require('../middlewares/auth');
+const { authenticate, authorize } = require('../middlewares/auth');
 const validate = require('../middlewares/validate');
+const { STAFF_ROLES } = require('../utils/roles');
 const { idParamSchema } = require('../validators/common.validator');
 const {
   createReservationSchema,
@@ -11,7 +12,8 @@ const {
 
 const router = Router();
 
-router.use(authenticate);
+// Staff only: CLIENT (guest) accounts can't use the management portal.
+router.use(authenticate, authorize(...STAFF_ROLES));
 
 router.get('/', validate({ query: listReservationsQuerySchema }), reservationController.list);
 router.get('/:id', validate({ params: idParamSchema }), reservationController.getById);

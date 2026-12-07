@@ -5,6 +5,7 @@ const branchRoutes = require('./branch.routes');
 const roomRoutes = require('./room.routes');
 const reservationRoutes = require('./reservation.routes');
 const clientRoutes = require('./client.routes');
+const clientAccessRoutes = require('./clientAccess.routes');
 
 const router = Router();
 
@@ -14,6 +15,7 @@ router.get('/health', (req, res) => {
 
 router.use('/auth', authRoutes);
 router.use('/users', userRoutes);
+router.use('/client-access', clientAccessRoutes);
 
 // Management portal
 router.use('/branches', branchRoutes);

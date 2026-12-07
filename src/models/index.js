@@ -4,6 +4,7 @@ const BranchModel = require('./branch.model');
 const ClientModel = require('./client.model');
 const RoomModel = require('./room.model');
 const ReservationModel = require('./reservation.model');
+const ClientInviteModel = require('./clientInvite.model');
 
 module.exports = {
   UserModel,
@@ -12,4 +13,5 @@ module.exports = {
   ClientModel,
   RoomModel,
   ReservationModel,
+  ClientInviteModel,
 };

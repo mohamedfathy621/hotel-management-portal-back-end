@@ -3,8 +3,8 @@
 The base for sending email (reservation confirmations, password resets, staff
 notifications, ...), built on [nodemailer](https://nodemailer.com) v6.
 
-> **Status: not used anywhere.** Nothing outside this folder imports it. See
-> [Using it from a service](#using-it-from-a-service) for how to wire it in.
+> **Status: in use.** `src/services/clientAccess.service.js` sends the
+> `client-invite` template (guest account invitations).
 >
 > **Keep this file up to date.** Every change to the email layer (new templates,
 > config, transports, wiring into services) must be recorded here, including an
@@ -42,6 +42,7 @@ src/mail/
     layout.js                 shared HTML wrapper (header, body, footer)
     helpers.js                escapeHtml, htmlToText
     basic.template.js         general-purpose template + reference for new ones
+    client-invite.template.js guest account invitation (one-time code + activation link)
   README.md                   this file
 ```
 
@@ -188,6 +189,19 @@ module.exports = {
 | `paragraphs` | string[] | at least one |
 | `action` | `{ label, url }` | optional button; `url` must be a valid URL |
 
+### `client-invite` template
+
+Sent by `POST /api/client-access/invitations`.
+
+| Field | Type | |
+| ----- | ---- | - |
+| `clientName` | string | |
+| `otp` | string | exactly 6 digits, shown large in the email |
+| `activationUrl` | URL | guest portal link, already containing `?invite=&otp=` |
+| `branchName` | string | |
+| `dateFrom`, `dateTo` | string | preformatted stay dates |
+| `expiresAt` | string | preformatted time the code stops working |
+
 ---
 
 ## Writing a new template
@@ -310,6 +324,12 @@ Guidelines:
 ## Changelog
 
 Add an entry for every change to the email layer (newest first).
+
+### 2026-12-08: Guest account invitations
+- Added the `client-invite` template.
+- First use of the layer: `clientAccess.service` sends it (awaited, so a mail
+  failure returns 502 to the staff member, who can resend).
+- `.env.example` now lists the `MAIL_*` / `SMTP_*` variables.
 
 ### 2026-12-08: Base architecture
 - Added nodemailer v6 (`nodemailer` dependency).

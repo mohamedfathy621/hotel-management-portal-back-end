@@ -22,6 +22,12 @@ const env = {
     refreshExpiresIn: process.env.JWT_REFRESH_EXPIRES_IN || '7d',
   },
   bcryptSaltRounds: Number(process.env.BCRYPT_SALT_ROUNDS) || 10,
+  clientAccess: {
+    // Guest portal page that reads ?invite=&otp= and asks the client for a password.
+    activationUrl: process.env.CLIENT_ACTIVATION_URL || 'http://localhost:5173/activate',
+    inviteTtlHours: Number(process.env.CLIENT_INVITE_TTL_HOURS) || 48,
+    maxOtpAttempts: Number(process.env.CLIENT_INVITE_MAX_ATTEMPTS) || 5,
+  },
 };
 
 module.exports = env;

@@ -84,7 +84,8 @@ Implemented in [auth.js](auth.js).
   - as an `Authorization: Bearer <token>` header (non-browser clients only,
     because browsers cannot set headers on WebSocket requests).
 - The rules match the HTTP `authenticate` middleware: the token must be valid and
-  of type `access`, the user must exist, and the user must be active.
+  of type `access`, the user must exist and be active, and a temporary `CLIENT`
+  account must not be past its `expiresAt` (shared `assertAccountUsable` check).
 - The user is stored in `socket.data.user` (public fields, no password) and the
   token expiry in `socket.data.tokenExp`.
 - If the handshake fails, `connect_error` carries `err.message` and
@@ -103,7 +104,7 @@ never with hard-coded strings.
 | Helper | Room | Joined |
 | ------ | ---- | ------ |
 | `rooms.user(userId)` | `user:<userId>` | automatically on connect; holds all of a user's tabs and devices |
-| `rooms.role(role)` | `role:<ROLE>` | automatically on connect (`ADMIN`, `MANAGER`, `STAFF`) |
+| `rooms.role(role)` | `role:<ROLE>` | automatically on connect (`ADMIN`, `MANAGER`, `STAFF`, `CLIENT`) |
 
 Future features add their rooms here (for example `branch(id)` for branch-wide
 notifications or `chat(id)` for conversations).
@@ -295,6 +296,12 @@ const res = await socket.emitWithAck('system:ping'); // { success: true, data: {
 ## Changelog
 
 Add an entry for every change to the WebSocket layer (newest first).
+
+### 2026-12-08: Expired accounts
+- The handshake uses the shared `assertAccountUsable` check
+  (`src/utils/account.js`): temporary `CLIENT` accounts past their `expiresAt`
+  are refused (403), like deactivated ones.
+- Guest accounts (`CLIENT` role) can connect and join `role:CLIENT`.
 
 ### 2026-12-08: Base architecture
 - Added Socket.IO v4 (`socket.io` dependency).

@@ -7,10 +7,10 @@ expired holds, nightly cleanups, and so on. It is a small Celery-style queue
 `TASKS_BROKER=prisma`, queued jobs are saved in the database and reloaded on
 startup, so they survive a restart or crash.
 
-> **Status: not used anywhere.** Nothing outside this folder imports it and the
-> worker is not started. See [Enabling it](#enabling-it). The only change outside
-> this folder is the `TaskJob` Prisma model (table `task_jobs`) used by the
-> `prisma` broker.
+> **Status: in use.** `src/server.js` starts the worker and beat on startup and
+> stops them on shutdown. Tasks: `system.ping`, `clientAccount.expire`,
+> `clientAccount.purgeExpired` (see [Current tasks](#current-tasks)). The jobs
+> table is the `TaskJob` Prisma model (`task_jobs`).
 >
 > **Keep this file up to date.** Every change to the task layer (new tasks,
 > schedules, brokers, config, wiring into services) must be recorded here,
@@ -20,6 +20,7 @@ startup, so they survive a restart or crash.
 
 ## Contents
 
+- [Current tasks](#current-tasks)
 - [Celery → this layer](#celery--this-layer)
 - [Folder structure](#folder-structure)
 - [How a job runs](#how-a-job-runs)
@@ -38,6 +39,16 @@ startup, so they survive a restart or crash.
 - [Design decisions](#design-decisions)
 - [Known limitations / future work](#known-limitations--future-work)
 - [Changelog](#changelog)
+
+---
+
+## Current tasks
+
+| Task | Module | Payload | Enqueued by |
+| ---- | ------ | ------- | ----------- |
+| `system.ping` | `system.tasks.js` | `{ message? }` | nobody (health check / reference) |
+| `clientAccount.expire` | `clientAccount.tasks.js` | `{ userId }` | `clientAccess.service.activate`, with `eta` = account expiry and `jobId` = `client-account-expire:<userId>` (re-activation revokes and replaces it) |
+| `clientAccount.purgeExpired` | `clientAccount.tasks.js` | none | beat schedule `purge-expired-client-accounts` (`*/15 * * * *`, also on start) |
 
 ---
 
@@ -81,7 +92,8 @@ src/tasks/
   definitions/
     index.js              list of task modules
     system.tasks.js       system.ping (health check + reference)
-  schedules.js            periodic schedule entries (empty for now)
+    clientAccount.tasks.js  clientAccount.expire / clientAccount.purgeExpired
+  schedules.js            periodic schedule entries
   README.md               this file
 ```
 
@@ -425,7 +437,7 @@ When the layer is wired in, add these to `.env.example`.
 
 ## Enabling it
 
-Not done yet. When a feature needs it, in [src/server.js](../server.js):
+Done in [src/server.js](../server.js):
 
 ```js
 const tasks = require('./tasks');
@@ -566,6 +578,14 @@ Guidelines:
 ## Changelog
 
 Add an entry for every change to the task layer (newest first).
+
+### 2026-12-08: Guest account expiry (first use)
+- Wired into `src/server.js`: `tasks.start()` after the HTTP server listens,
+  `tasks.stop()` on shutdown.
+- Added `clientAccount.expire` and `clientAccount.purgeExpired`
+  (`definitions/clientAccount.tasks.js`) and the `purge-expired-client-accounts`
+  schedule.
+- `.env.example` sets `TASKS_BROKER=prisma`.
 
 ### 2026-12-08: Persistent jobs (prisma broker)
 - Added the `TaskJob` Prisma model (`task_jobs` table, migration

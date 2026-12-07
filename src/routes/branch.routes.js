@@ -2,6 +2,7 @@ const { Router } = require('express');
 const branchController = require('../controllers/branch.controller');
 const { authenticate, authorize } = require('../middlewares/auth');
 const validate = require('../middlewares/validate');
+const { STAFF_ROLES } = require('../utils/roles');
 const { idParamSchema } = require('../validators/common.validator');
 const {
   createBranchSchema,
@@ -11,7 +12,8 @@ const {
 
 const router = Router();
 
-router.use(authenticate);
+// Staff only: CLIENT (guest) accounts can't use the management portal.
+router.use(authenticate, authorize(...STAFF_ROLES));
 
 router.get('/', validate({ query: listBranchesQuerySchema }), branchController.list);
 router.get('/:id', validate({ params: idParamSchema }), branchController.getById);
