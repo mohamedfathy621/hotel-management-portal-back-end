@@ -31,9 +31,10 @@ model User {
   createdAt DateTime  @default(now())
   updatedAt DateTime  @updatedAt
 
-  client        Client?        @relation(fields: [clientId], references: [id], onDelete: Cascade)
-  refreshTokens RefreshToken[]
-  clientInvites ClientInvite[]
+  client                      Client?              @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  refreshTokens               RefreshToken[]
+  clientInvites               ClientInvite[]
+  resolvedRoomServiceRequests RoomServiceRequest[]
 
   @@index([expiresAt])
   @@map("users")
@@ -106,6 +107,7 @@ model Client {
   user         User? // temporary login account, if one was set up
 
   activityReservations ActivityReservation[]
+  roomServiceRequests  RoomServiceRequest[]
 
   @@map("clients")
 }
@@ -122,6 +124,8 @@ model Room {
 
   branch      Branch       @relation(fields: [branchId], references: [id], onDelete: Restrict)
   reservation Reservation? @relation(fields: [reservationId], references: [id], onDelete: SetNull)
+
+  roomServiceRequests RoomServiceRequest[]
 
   @@index([branchId])
   @@map("rooms")
@@ -141,7 +145,8 @@ model Reservation {
   branch Branch @relation(fields: [branchId], references: [id], onDelete: Restrict)
   room   Room? // nullable: a reservation may not be assigned to a room yet
 
-  invites ClientInvite[]
+  invites             ClientInvite[]
+  roomServiceRequests RoomServiceRequest[]
 
   @@index([clientId])
   @@index([branchId])
@@ -274,4 +279,36 @@ model Answer {
   @@index([folderId])
   @@index([questionId])
   @@map("answers")
+}
+
+// ─── Room service ────────────────────────────────────────────────────────────
+// Requested by a guest (CLIENT account) during their stay; staff are notified
+// live over the socket and the guest is notified when it is resolved.
+
+enum RoomServiceStatus {
+  PENDING
+  RESOLVED
+}
+
+model RoomServiceRequest {
+  id             String            @id @default(uuid())
+  clientId       String
+  reservationId  String? // the stay it was requested during
+  roomId         String? // the reservation's room at request time
+  message        String
+  status         RoomServiceStatus @default(PENDING)
+  resolvedById   String?
+  resolutionNote String?
+  resolvedAt     DateTime?
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+
+  client      Client       @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  reservation Reservation? @relation(fields: [reservationId], references: [id], onDelete: SetNull)
+  room        Room?        @relation(fields: [roomId], references: [id], onDelete: SetNull)
+  resolvedBy  User?        @relation(fields: [resolvedById], references: [id], onDelete: SetNull)
+
+  @@index([status, createdAt])
+  @@index([clientId])
+  @@map("room_service_requests")
 }

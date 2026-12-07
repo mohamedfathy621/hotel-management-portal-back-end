@@ -3,8 +3,8 @@
 The base for real-time features: live notifications and chat. It is built on
 [Socket.IO](https://socket.io) v4.
 
-> **Status: not wired into the app.** Nothing outside this folder imports it, and
-> the HTTP server does not start it yet. See [Enabling it](#enabling-it).
+> **Status: in use.** `src/server.js` attaches it to the HTTP server. Features:
+> room service (`room_service:*`). See [Enabling it](#enabling-it).
 >
 > **Keep this file up to date.** Every change to the WebSocket layer (new events,
 > handlers, rooms, wiring into services, config) must be recorded here, including
@@ -44,6 +44,7 @@ src/sockets/
   handlers/
     index.js            list of feature handler modules, registered per connection
     system.handler.js   system:ping health check
+    roomService.handler.js  room_service:request / room_service:resolve
   README.md             this file
 ```
 
@@ -122,6 +123,14 @@ Defined in [events.js](events.js). Names use the `<domain>:<action>` format.
 | `ERROR` | `system:error` | server → client | `{ event, success: false, message, details? }`, sent when a handler fails and the client gave no ack callback |
 | `SESSION_EXPIRED` | `system:session_expired` | server → client | `{ message }`, sent just before disconnecting |
 | `FORCE_DISCONNECT` | `system:force_disconnect` | server → client | `{ message }`, sent by `emitter.disconnectUser()` |
+| `ROOM_SERVICE_REQUEST` | `room_service:request` | guest (`CLIENT`) → server | `{ message }`; ack: the request notification |
+| `ROOM_SERVICE_REQUESTED` | `room_service:requested` | server → staff | room service notification (below) |
+| `ROOM_SERVICE_RESOLVE` | `room_service:resolve` | staff → server | `{ requestId, note? }`; ack: the resolved notification |
+| `ROOM_SERVICE_RESOLVED` | `room_service:resolved` | server → the guest + staff | room service notification |
+
+Room service notification: `{ id, status, message, client: { id, name }, room, branch, resolvedBy,
+resolutionNote, resolvedAt, createdAt }`. The logic lives in `src/services/roomService.service.js`,
+which the REST endpoints (`/api/room-service`) use too.
 
 ---
 
@@ -166,6 +175,9 @@ What `on(socket, event, options?, handler)` does:
 [emitter.js](emitter.js) is the only way the rest of the app should send events.
 Services must not import `socket.io` or call `getIO()` directly.
 
+A service that a socket handler imports must require `../sockets/emitter` (and
+`../sockets/events`) directly instead of `../sockets`, to avoid a circular import.
+
 ```js
 const { emitter } = require('../sockets');
 
@@ -177,7 +189,9 @@ emitter.toRole('MANAGER', 'reservation:created', reservation);
 | ------ | ----------- |
 | `toUser(userId, event, payload)` | Sends to all of a user's sockets |
 | `toRole(role, event, payload)` | Sends to every connected user with that role |
-| `toRoom(room, event, payload)` | Sends to any room (use `rooms.*` for the name) |
+| `toRoles(roles, event, payload)` | Sends to every connected user with any of the roles (once per socket) |
+| `toStaff(event, payload)` | Sends to every connected `ADMIN`, `MANAGER` and `STAFF` user |
+| `toRoom(room, event, payload)` | Sends to any room or array of rooms (use `rooms.*` for the names) |
 | `broadcast(event, payload)` | Sends to every connected socket |
 | `disconnectUser(userId, reason?)` | Emits `system:force_disconnect`, then closes all of the user's sockets |
 | `isUserOnline(userId)` | `Promise<boolean>` |
@@ -203,8 +217,8 @@ The JWT secret comes from the shared `src/config/env.js` through `src/utils/jwt.
 
 ## Enabling it
 
-Express's `app.listen` creates its own HTTP server, so switch `src/server.js` to
-an explicit `http` server that Express and Socket.IO share (same port):
+Done in `src/server.js`: Express and Socket.IO share an explicit `http` server
+(same port):
 
 ```js
 const http = require('http');
@@ -221,8 +235,8 @@ const shutdown = async (signal) => {
 };
 ```
 
-Also add `SOCKET_PATH` / `SOCKET_CORS_ORIGIN` to `.env.example` and document the
-socket API in the root README at that point.
+`SOCKET_PATH` / `SOCKET_CORS_ORIGIN` are in `.env.example`, and the root README
+documents the socket features.
 
 ---
 
@@ -296,6 +310,16 @@ const res = await socket.emitWithAck('system:ping'); // { success: true, data: {
 ## Changelog
 
 Add an entry for every change to the WebSocket layer (newest first).
+
+### 2026-12-08: Room service (wired into the app)
+- `src/server.js` now creates an explicit HTTP server shared by Express and
+  Socket.IO, calls `initSocket`, and `closeSocket()` on shutdown.
+- Added `room_service:request` / `room_service:resolve` (client → server) and
+  `room_service:requested` / `room_service:resolved` (server → client) with
+  `handlers/roomService.handler.js`.
+- Emitter: `toRoom` accepts an array of rooms; added `toRoles` and `toStaff`.
+- Services that socket handlers import must require `sockets/emitter` and
+  `sockets/events` directly (not `src/sockets`) to avoid a circular import.
 
 ### 2026-12-08: Expired accounts
 - The handshake uses the shared `assertAccountUsable` check

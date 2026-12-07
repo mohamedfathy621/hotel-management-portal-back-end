@@ -1,5 +1,6 @@
 const rooms = require('./rooms');
 const events = require('./events');
+const { STAFF_ROLES } = require('../utils/roles');
 
 /**
  * Server-side API for pushing events, so future services never touch Socket.IO
@@ -23,6 +24,7 @@ const detach = () => {
 
 const isReady = () => io !== null;
 
+// `room` may be one room name or an array (a socket in several of them gets the event once).
 const toRoom = (room, event, payload) => {
   if (!io) return false;
   io.to(room).emit(event, payload);
@@ -31,6 +33,9 @@ const toRoom = (room, event, payload) => {
 
 const toUser = (userId, event, payload) => toRoom(rooms.user(userId), event, payload);
 const toRole = (role, event, payload) => toRoom(rooms.role(role), event, payload);
+const toRoles = (roles, event, payload) => toRoom(roles.map(rooms.role), event, payload);
+// Every connected hotel employee (ADMIN, MANAGER, STAFF).
+const toStaff = (event, payload) => toRoles(STAFF_ROLES, event, payload);
 
 const broadcast = (event, payload) => {
   if (!io) return false;
@@ -60,6 +65,8 @@ module.exports = {
   toRoom,
   toUser,
   toRole,
+  toRoles,
+  toStaff,
   broadcast,
   disconnectUser,
   isUserOnline,

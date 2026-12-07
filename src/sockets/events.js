@@ -3,12 +3,16 @@
 const events = {
   // client -> server
   PING: 'system:ping',
+  ROOM_SERVICE_REQUEST: 'room_service:request', // CLIENT: { message }
+  ROOM_SERVICE_RESOLVE: 'room_service:resolve', // staff: { requestId, note? }
 
   // server -> client
   READY: 'system:ready',
   ERROR: 'system:error',
   SESSION_EXPIRED: 'system:session_expired',
   FORCE_DISCONNECT: 'system:force_disconnect',
+  ROOM_SERVICE_REQUESTED: 'room_service:requested', // -> staff
+  ROOM_SERVICE_RESOLVED: 'room_service:resolved', // -> the client and staff
 };
 
 module.exports = events;

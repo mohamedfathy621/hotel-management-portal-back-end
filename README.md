@@ -232,6 +232,33 @@ Rules:
 - Once a form has submissions its questions can't be changed and it can't be deleted (409),
   because answers refer to questions and option indexes. Renaming is always allowed.
 
+## Real-time (WebSocket)
+
+Socket.IO runs on the same port as the API (path `/socket.io`). Connect with the same JWT access token:
+`io(URL, { auth: { token: accessToken } })`. Staff and guest (`CLIENT`) accounts can connect. Event
+details, rooms and client usage: [src/sockets/README.md](src/sockets/README.md).
+
+### Room service
+
+1. A guest requests room service: socket `room_service:request` `{ message }` (or `POST /api/room-service`).
+   The request is saved against their stay in progress (and its room); 400 if no stay is in progress.
+2. Every connected staff member (`ADMIN`, `MANAGER`, `STAFF`) receives `room_service:requested`.
+3. A staff member resolves it: socket `room_service:resolve` `{ requestId, note? }` (or
+   `PATCH /api/room-service/:id/resolve` `{ note? }`). The guest receives `room_service:resolved`
+   (other staff too, so their lists update). Resolving twice returns 409.
+
+Notification payload: `{ id, status, message, client: { id, name }, room: { id, roomNumber } | null,
+branch: { id, name } | null, resolvedBy, resolutionNote, resolvedAt, createdAt }`.
+
+| Method | Path | Access | Notes |
+| ------ | ---- | ------ | ----- |
+| POST | `/api/room-service` | CLIENT | `{ message }` |
+| GET | `/api/room-service` | staff, CLIENT | `?status=PENDING\|RESOLVED&clientId=`; guests only see their own |
+| PATCH | `/api/room-service/:id/resolve` | staff | `{ note? }` |
+
+Requests are kept in the database (`RoomServiceRequest`), so staff who connect later can load pending
+ones with `GET /api/room-service?status=PENDING`.
+
 ## Configuration
 
 See `.env.example`. Besides the database and JWT settings:
@@ -242,6 +269,7 @@ See `.env.example`. Besides the database and JWT settings:
 | `CLIENT_INVITE_TTL_HOURS` | `48` | how long an invitation code works (never past the stay) |
 | `CLIENT_INVITE_MAX_ATTEMPTS` | `5` | wrong codes before an invitation is locked |
 | `MAIL_*`, `SMTP_*` | | email settings, see [src/mail/README.md](src/mail/README.md) (emails are only logged outside production) |
+| `SOCKET_PATH`, `SOCKET_CORS_ORIGIN` | | WebSocket settings, see [src/sockets/README.md](src/sockets/README.md) |
 | `TASKS_*` | | background tasks, see [src/tasks/README.md](src/tasks/README.md); use `TASKS_BROKER=prisma` so scheduled jobs survive restarts |
 
 ## Background tasks

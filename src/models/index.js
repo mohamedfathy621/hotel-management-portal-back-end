@@ -9,6 +9,7 @@ const ActivityModel = require('./activity.model');
 const ActivityReservationModel = require('./activityReservation.model');
 const FormModel = require('./form.model');
 const FolderModel = require('./folder.model');
+const RoomServiceRequestModel = require('./roomServiceRequest.model');
 
 module.exports = {
   UserModel,
@@ -22,4 +23,5 @@ module.exports = {
   ActivityReservationModel,
   FormModel,
   FolderModel,
+  RoomServiceRequestModel,
 };
