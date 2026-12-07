@@ -250,6 +250,33 @@ Rules:
 - Once a form has submissions its questions can't be changed and it can't be deleted (409),
   because answers refer to questions and option indexes. Renaming is always allowed.
 
+### Guest forms (PR, staff review, branch review)
+
+Three forms built on the dynamic form tables and filled in by guests. Their definitions (with **stub
+questions** covering every question type) are in `src/config/clientForms.js`; they are created by
+`npm run db:seed` and, if missing, on first use.
+
+| Key | Form name |
+| --- | --------- |
+| `pr` | PR form |
+| `staff-review` | Staff review form |
+| `branch-review` | Branch review form |
+
+| Method | Path | Access | Notes |
+| ------ | ---- | ------ | ----- |
+| GET | `/api/client-forms` | staff, CLIENT | `{ forms }`; guests also get `reservations` (possible targets) and their `submissions` |
+| POST | `/api/client-forms/:key/submissions` | CLIENT | `{ reservationId?, answers: [{ questionId, value }] }` → the folder |
+
+Rules:
+
+- The folder's `targetId` is the guest's reservation: `reservationId` (must be theirs, 404 otherwise),
+  else their stay in progress, else their most recent reservation.
+- Each form can be submitted once per reservation (409). Answers are validated like any form.
+- Staff load everything a guest filled in for a reservation with
+  `GET /api/form-submissions?targetId=<reservationId>`.
+- These forms can't be renamed or deleted (409). Admins can replace the stub questions with real
+  ones (`PATCH /api/forms/:id` `{ questions }`) as long as the form has no submissions yet.
+
 ## Real-time (WebSocket)
 
 Socket.IO runs on the same port as the API (path `/socket.io`). Connect with the same JWT access token:

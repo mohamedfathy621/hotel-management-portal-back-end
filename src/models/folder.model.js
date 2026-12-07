@@ -44,6 +44,16 @@ const FolderModel = {
       }),
     ),
 
+  existsFor: async (formId, targetId, db = prisma) => (await db.folder.count({ where: { formId, targetId } })) > 0,
+
+  // Lightweight list (no answers) of the folders for some targets.
+  findSummariesByTargets: (targetIds, db = prisma) =>
+    db.folder.findMany({
+      where: { targetId: { in: targetIds } },
+      select: { id: true, formId: true, targetId: true, createdAt: true },
+      orderBy: { createdAt: 'desc' },
+    }),
+
   delete: (id, db = prisma) => db.folder.delete({ where: { id } }),
 };
 

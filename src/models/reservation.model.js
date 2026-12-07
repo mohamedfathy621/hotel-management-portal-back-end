@@ -27,6 +27,14 @@ const ReservationModel = {
 
   countByClient: (clientId, db = prisma) => db.reservation.count({ where: { clientId } }),
 
+  // All reservations of a client (light), most recent first.
+  findManyForClient: (clientId, db = prisma) =>
+    db.reservation.findMany({
+      where: { clientId },
+      orderBy: { dateFrom: 'desc' },
+      select: { id: true, dateFrom: true, dateTo: true, branch: { select: { id: true, name: true } } },
+    }),
+
   // The client's stay in progress at `now` (dateFrom <= now < dateTo), if any.
   findCurrentForClient: (clientId, now = new Date(), db = prisma) =>
     db.reservation.findFirst({

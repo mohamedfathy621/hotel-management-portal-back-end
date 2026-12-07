@@ -3,6 +3,14 @@ const prisma = require('../config/prisma');
 const { FormModel, FolderModel } = require('../models');
 const AppError = require('../utils/AppError');
 const { toPrismaPagination, buildMeta } = require('../utils/pagination');
+const { CLIENT_FORM_NAMES } = require('../config/clientForms');
+
+// The guest forms are looked up by name (see src/config/clientForms.js).
+const assertNotClientForm = (form, action) => {
+  if (CLIENT_FORM_NAMES.includes(form.name)) {
+    throw AppError.conflict(`Cannot ${action} the guest form "${form.name}"`);
+  }
+};
 
 // ─── Forms ────────────────────────────────────────────────────────────────────
 
@@ -36,6 +44,7 @@ const assertNoSubmissions = (form, action) => {
 const update = (id, { name, questions }) =>
   prisma.$transaction(async (tx) => {
     const form = await getById(id, tx);
+    if (name && name !== form.name) assertNotClientForm(form, 'rename');
     if (questions) {
       assertNoSubmissions(form, 'change the questions of');
       await FormModel.replaceQuestions(id, questions, tx);
@@ -45,7 +54,9 @@ const update = (id, { name, questions }) =>
   });
 
 const remove = async (id) => {
-  assertNoSubmissions(await getById(id), 'delete');
+  const form = await getById(id);
+  assertNotClientForm(form, 'delete');
+  assertNoSubmissions(form, 'delete');
   await FormModel.delete(id);
 };
 

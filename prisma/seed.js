@@ -1,4 +1,5 @@
-// Creates the initial ADMIN account so the protected endpoints can be used.
+// Creates the initial ADMIN account so the protected endpoints can be used, and
+// the guest forms (PR / staff review / branch review) with their stub questions.
 require('dotenv').config({ quiet: true });
 const { PrismaClient } = require('@prisma/client');
 const bcrypt = require('bcryptjs');
@@ -17,6 +18,12 @@ async function main() {
     create: { name, email, password: await bcrypt.hash(password, rounds), role: 'ADMIN' },
   });
   console.log(`Admin user ready: ${admin.email}`);
+
+  // Uses the app's own service so the definitions live in one place (src/config/clientForms.js).
+  const { ensureClientForms } = require('../src/services/clientForm.service');
+  const forms = await ensureClientForms();
+  console.log(`Guest forms ready: ${forms.map((f) => f.name).join(', ')}`);
+  await require('../src/config/prisma').$disconnect();
 }
 
 main()
