@@ -93,6 +93,7 @@ model Branch {
 
   reservations Reservation[]
   rooms        Room[]
+  attractions  Attraction[]
 
   @@map("branches")
 }
@@ -355,4 +356,23 @@ model ChatMessage {
 
   @@index([conversationId, createdAt])
   @@map("chat_messages")
+}
+
+// ─── Attractions ─────────────────────────────────────────────────────────────
+
+model Attraction {
+  id          String   @id @default(uuid())
+  name        String
+  description String
+  location    String
+  distance    String // free text, e.g. "2 km" or "10 min walk"
+  branchId    String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Cascade: attractions describe a branch's surroundings and go with it.
+  branch Branch @relation(fields: [branchId], references: [id], onDelete: Cascade)
+
+  @@index([branchId])
+  @@map("attractions")
 }

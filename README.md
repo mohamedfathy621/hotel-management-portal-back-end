@@ -111,7 +111,7 @@ and respond with `{ success, data, meta: { page, limit, total, totalPages } }`.
 
 | Entity | Fields |
 | ------ | ------ |
-| Branch | `id`, `name`, `location`, has many rooms and reservations |
+| Branch | `id`, `name`, `location`, has many rooms, reservations and attractions |
 | Client | `id`, `name`, `phone` (unique, `+XX N...`), `email` (unique), has many reservations |
 | Room | `id`, `roomNumber` (unique), `branchId`, `type` (`studio`/`double`/`king`/`penthouse`), `price`, `reservationId` (nullable, one reservation per room) |
 | Reservation | `id`, `dateFrom`, `dateTo`, `discount` (1-100 %, optional), `clientId`, `branchId`, optional room |
@@ -191,6 +191,24 @@ Rules:
   update it is recomputed when the activity or `totalPersons` changes and no `price` is sent.
 - When a client is deleted (their last room reservation was removed) their activity bookings are
   deleted with them.
+
+## Attractions
+
+Places near a branch that guests may want to visit.
+
+| Entity | Fields |
+| ------ | ------ |
+| Attraction | `id`, `name`, `description`, `location`, `distance` (free text, e.g. `"2 km"`), `branchId` |
+
+| Method | Path | Access | Notes |
+| ------ | ---- | ------ | ----- |
+| GET | `/api/attractions` | any authenticated user (guests included) | `?branchId=&search=` (name, description, location) |
+| GET | `/api/attractions/:id` | any authenticated user | includes the branch |
+| POST | `/api/attractions` | ADMIN, MANAGER | `{ name, description, location, distance, branchId }` |
+| PATCH | `/api/attractions/:id` | ADMIN, MANAGER | |
+| DELETE | `/api/attractions/:id` | ADMIN, MANAGER | |
+
+Attractions are deleted together with their branch, so they don't block deleting it.
 
 ## Dynamic forms
 
