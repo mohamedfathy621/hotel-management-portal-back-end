@@ -105,6 +105,8 @@ model Client {
   reservations Reservation[]
   user         User? // temporary login account, if one was set up
 
+  activityReservations ActivityReservation[]
+
   @@map("clients")
 }
 
@@ -169,4 +171,40 @@ model TaskJob {
 
   @@index([status, runAt])
   @@map("task_jobs")
+}
+
+// ─── Activities ──────────────────────────────────────────────────────────────
+
+model Activity {
+  id          String   @id @default(uuid())
+  name        String
+  description String
+  price       String // decimal string per person, e.g. "150.00"
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  reservations ActivityReservation[]
+
+  @@map("activities")
+}
+
+model ActivityReservation {
+  id           String   @id @default(uuid())
+  date         DateTime
+  clientId     String
+  activityId   String // the booked activity
+  totalPersons Int
+  price        Float // total before discount; defaults to activity price x totalPersons
+  discount     Int? // percentage, 1 - 100
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  // Cascade: a client is deleted with their last room reservation (portal rule).
+  client   Client   @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  activity Activity @relation(fields: [activityId], references: [id], onDelete: Restrict)
+
+  @@index([clientId])
+  @@index([activityId])
+  @@index([date])
+  @@map("activity_reservations")
 }

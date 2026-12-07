@@ -6,6 +6,8 @@ const roomRoutes = require('./room.routes');
 const reservationRoutes = require('./reservation.routes');
 const clientRoutes = require('./client.routes');
 const clientAccessRoutes = require('./clientAccess.routes');
+const activityRoutes = require('./activity.routes');
+const activityReservationRoutes = require('./activityReservation.routes');
 
 const router = Router();
 
@@ -22,5 +24,7 @@ router.use('/branches', branchRoutes);
 router.use('/rooms', roomRoutes);
 router.use('/reservations', reservationRoutes);
 router.use('/clients', clientRoutes);
+router.use('/activities', activityRoutes);
+router.use('/activity-reservations', activityReservationRoutes);
 
 module.exports = router;

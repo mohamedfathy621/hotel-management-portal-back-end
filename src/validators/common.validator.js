@@ -25,6 +25,24 @@ const nonEmptyString = (field, { min = 1, max = 255 } = {}) =>
     .min(min, `${field} must be at least ${min} character(s)`)
     .max(max, `${field} must be at most ${max} characters`);
 
+// Money stored as a decimal string (e.g. "150.00"); numbers are accepted and converted.
+const PRICE_STRING_REGEX = /^\d{1,10}(\.\d{1,2})?$/;
+const priceString = z.preprocess(
+  (v) => (typeof v === 'number' ? String(v) : v),
+  z
+    .string({ message: 'Price is required' })
+    .trim()
+    .regex(PRICE_STRING_REGEX, 'Price must be an amount with up to 2 decimals, e.g. "150.00"'),
+);
+
+const discount = z
+  .number({ message: 'Discount must be a number' })
+  .int('Discount must be a whole number')
+  .min(1, 'Discount must be between 1 and 100')
+  .max(100, 'Discount must be between 1 and 100');
+
+const date = (field) => z.coerce.date({ message: `${field} must be a valid date` });
+
 const queryBoolean = z.enum(['true', 'false']).transform((v) => v === 'true');
 
 const paginationQuerySchema = z.object({
@@ -46,6 +64,9 @@ module.exports = {
   phone,
   PHONE_REGEX,
   nonEmptyString,
+  priceString,
+  discount,
+  date,
   queryBoolean,
   paginationQuerySchema,
   requireAtLeastOneField,

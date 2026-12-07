@@ -2,17 +2,11 @@ const {
   z,
   uuid,
   nonEmptyString,
+  discount,
+  date,
   paginationQuerySchema,
 } = require('./common.validator');
 const { clientDataSchema } = require('./client.validator');
-
-const date = (field) => z.coerce.date({ message: `${field} must be a valid date` });
-
-const discount = z
-  .number({ message: 'Discount must be a number' })
-  .int('Discount must be a whole number')
-  .min(1, 'Discount must be between 1 and 100')
-  .max(100, 'Discount must be between 1 and 100');
 
 const roomNumber = nonEmptyString('Room number', { max: 20 });
 

@@ -160,6 +160,38 @@ and respond with `{ success, data, meta: { page, limit, total, totalPages } }`.
 - **Clients** are only read and updated directly — they are created/deleted through reservations.
 - **Rooms** can be updated to set `reservationId` (same branch, not held by another room) or to `null`.
 
+## Activities
+
+Bookable activities (diving, tours, spa, ...) and their bookings by clients. Staff only.
+
+| Entity | Fields |
+| ------ | ------ |
+| Activity | `id`, `name`, `description`, `price` (decimal **string** per person, e.g. `"150.00"`; numbers are accepted and converted) |
+| ActivityReservation | `id`, `date`, `clientId`, `activityId`, `totalPersons` (≥ 1), `price` (number, total before discount), `discount` (1-100 %, optional) |
+
+`activityId` was added to the activity reservation (not in the original spec) so a booking knows which
+activity it is for.
+
+| Method | Path | Access | Notes |
+| ------ | ---- | ------ | ----- |
+| GET | `/api/activities` | any role | `?search=` (name, description) |
+| GET | `/api/activities/:id` | any role | includes `_count.reservations` |
+| POST | `/api/activities` | ADMIN, MANAGER | `{ name, description, price }` |
+| PATCH | `/api/activities/:id` | ADMIN, MANAGER | |
+| DELETE | `/api/activities/:id` | ADMIN, MANAGER | 409 while it has bookings |
+| GET | `/api/activity-reservations` | any role | `?activityId=&clientId=&from=&to=` (date range) |
+| GET | `/api/activity-reservations/:id` | any role | includes client and activity |
+| POST | `/api/activity-reservations` | any role | `{ activityId, clientId, date, totalPersons, price?, discount? }` |
+| PATCH | `/api/activity-reservations/:id` | any role | `discount: null` removes the discount |
+| DELETE | `/api/activity-reservations/:id` | any role | |
+
+Rules:
+
+- When `price` is omitted it is computed as activity price × `totalPersons` (rounded to cents). On
+  update it is recomputed when the activity or `totalPersons` changes and no `price` is sent.
+- When a client is deleted (their last room reservation was removed) their activity bookings are
+  deleted with them.
+
 ## Configuration
 
 See `.env.example`. Besides the database and JWT settings:
